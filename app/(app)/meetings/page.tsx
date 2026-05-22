@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Plus, MessageSquare, CheckSquare, Square, Users, Clock, Loader2, Trash2, Share2, X, FolderOpen } from "lucide-react";
 import { meetingsApi, projectsApi, authApi, type Meeting, type Project } from "../../../lib/api";
 import ExportDropdown from "../../../components/ui/ExportDropdown";
@@ -27,29 +27,36 @@ export default function MeetingsPage() {
   const [projectFilter, setProjectFilter] = useState("");
   const [expanded,   setExpanded]   = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await meetingsApi.list({ type: typeFilter, projectId: projectFilter });
       setMeetings(res.data); setTotal(res.meta?.total ?? res.data.length);
-    } catch (e: any) { setError(e.message); }
+      const projRes = await projectsApi.list();
+      setProjects(projRes.data);
+    } catch (error) { setError(error instanceof Error ? error.message : "Failed to load meetings."); }
     finally { setLoading(false); }
-  }
-
-  useEffect(() => { 
-    load(); 
-    projectsApi.list().then(res => setProjects(res.data));
   }, [typeFilter, projectFilter]);
+
+  useEffect(() => { Promise.resolve().then(() => load()); }, [load]);
 
   async function create() {
     if (!form.title.trim() || !form.date) return;
     setCreating(true);
     try {
-      const toSend = { ...form, attendees: form.attendees.split(",").map((a) => a.trim()).filter(Boolean) };
-      if (!toSend.projectId) delete (toSend as any).projectId;
-      await meetingsApi.create(toSend as any);
+      const attendeeArr = form.attendees.split(",").map((a) => a.trim()).filter(Boolean);
+      const toSend: Partial<Meeting> = {
+        title: form.title,
+        date: form.date,
+        duration: form.duration,
+        type: form.type,
+        notes: form.notes,
+        attendees: JSON.stringify(attendeeArr),
+      };
+      if (form.projectId) toSend.projectId = form.projectId;
+      await meetingsApi.create(toSend);
       setShowForm(false); setForm(emptyForm); await load();
-    } catch (e: any) { setError(e.message); }
+    } catch (error) { setError(error instanceof Error ? error.message : "Failed to create meeting."); }
     finally { setCreating(false); }
   }
 
@@ -221,16 +228,19 @@ export default function MeetingsPage() {
   );
 }
 
+type ShareUser = { id: string; name: string; email: string };
+type MeetingShare = { id: string; userId: string; accessLevel: string; user?: ShareUser };
+
 function ShareModal({ meetingId, onClose }: { meetingId: string; onClose: () => void }) {
-  const [users, setUsers] = useState<any[]>([]);
-  const [shares, setShares] = useState<any[]>([]);
+  const [users, setUsers] = useState<ShareUser[]>([]);
+  const [shares, setShares] = useState<MeetingShare[]>([]);
   const [selectedUser, setSelectedUser] = useState("");
   const [accessLevel, setAccessLevel] = useState("VIEWER");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     authApi.users().then((res) => setUsers(res.data));
-    meetingsApi.getShares(meetingId).then((res) => setShares(res.data));
+    meetingsApi.getShares(meetingId).then((res) => setShares(res.data as unknown as MeetingShare[]));
   }, [meetingId]);
 
   async function handleShare(e: React.FormEvent) {
@@ -247,7 +257,8 @@ function ShareModal({ meetingId, onClose }: { meetingId: string; onClose: () => 
           next[exist] = { ...next[exist], accessLevel };
           return next;
         }
-        return [...prev, { ...res.data, user: newUser }];
+        const added = { ...(res.data as Partial<MeetingShare>), user: newUser } as MeetingShare;
+        return [...prev, added];
       });
       setSelectedUser("");
       setAccessLevel("VIEWER");

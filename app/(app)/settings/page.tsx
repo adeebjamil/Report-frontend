@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "../../../lib/auth-store";
 import { authApi } from "../../../lib/api";
 import { User, Bell, Lock, Database, Palette, Globe, ChevronRight, Edit2, Save, X, Check, Loader2 } from "lucide-react";
@@ -10,7 +10,7 @@ export default function SettingsPage() {
 
   // Local interactive states
   const [isEditingName, setIsEditingName] = useState(false);
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState(user?.name || "");
   const [isSavingName, setIsSavingName] = useState(false);
   const [nameSuccess, setNameSuccess] = useState(false);
 
@@ -23,32 +23,14 @@ export default function SettingsPage() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   // Preference switches (saved to localStorage so it behaves perfectly and stays persisted!)
-  const [emailNotif, setEmailNotif] = useState(true);
-  const [deployAlerts, setDeployAlerts] = useState(true);
-  const [bugReports, setBugReports] = useState(false);
+  const [emailNotif, setEmailNotif] = useState(() => localStorage.getItem("settings_email_notif") !== "false");
+  const [deployAlerts, setDeployAlerts] = useState(() => localStorage.getItem("settings_deploy_alerts") !== "false");
+  const [bugReports, setBugReports] = useState(() => localStorage.getItem("settings_bug_reports") === "true");
 
   // Appearance states
-  const [theme, setTheme] = useState("Light");
-  const [density, setDensity] = useState("Comfortable");
-  const [font, setFont] = useState("System Default");
-
-  // Load preferences from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setEmailNotif(localStorage.getItem("settings_email_notif") !== "false");
-      setDeployAlerts(localStorage.getItem("settings_deploy_alerts") !== "false");
-      setBugReports(localStorage.getItem("settings_bug_reports") === "true");
-      setTheme(localStorage.getItem("settings_theme") || "Light");
-      setDensity(localStorage.getItem("settings_density") || "Comfortable");
-      setFont(localStorage.getItem("settings_font") || "System Default");
-    }
-  }, []);
-
-  useEffect(() => {
-    if (user?.name) {
-      setNewName(user.name);
-    }
-  }, [user]);
+  const [theme, setTheme] = useState(() => localStorage.getItem("settings_theme") || "Light");
+  const [density, setDensity] = useState(() => localStorage.getItem("settings_density") || "Comfortable");
+  const [font, setFont] = useState(() => localStorage.getItem("settings_font") || "System Default");
 
   // Handlers for preference toggles
   const handleToggle = (key: string, value: boolean, setter: (v: boolean) => void) => {
@@ -108,8 +90,8 @@ export default function SettingsPage() {
         setIsPasswordModalOpen(false);
         setPasswordSuccess(false);
       }, 2000);
-    } catch (err: any) {
-      setPasswordError(err?.message || "Failed to change password. Try again.");
+    } catch (error: unknown) {
+      setPasswordError(error instanceof Error ? error.message : "Failed to change password. Try again.");
     } finally {
       setIsSavingPassword(false);
     }
@@ -119,22 +101,22 @@ export default function SettingsPage() {
     <div style={{ padding: "28px 32px", maxWidth: 760, margin: "0 auto", position: "relative" }}>
       {/* Title Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: "#0F172A", letterSpacing: "-0.03em" }}>Settings</h1>
-        <p style={{ fontSize: 13, color: "#64748B", marginTop: 4 }}>Manage your account, platform configuration, and preferences.</p>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.03em" }}>Settings</h1>
+        <p style={{ fontSize: 13, color: "var(--color-text-muted)", marginTop: 4 }}>Manage your account, platform configuration, and preferences.</p>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         
         {/* PROFILE SECTION */}
-        <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "14px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 8 }}>
-            <User size={16} color="#2563EB" />
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>Profile Information</span>
+        <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", background: "var(--color-muted)", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <User size={16} color="var(--color-primary)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-text-primary)" }}>Profile Information</span>
           </div>
 
           {/* Name Field (Interactive Inline Edit) */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Display Name</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Display Name</span>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {isEditingName ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -145,10 +127,10 @@ export default function SettingsPage() {
                     style={{
                       padding: "4px 8px",
                       borderRadius: 6,
-                      border: "1.5px solid #CBD5E1",
+                      border: "1.5px solid var(--color-border)",
                       fontSize: 12.5,
                       outline: "none",
-                      color: "#334155",
+                      color: "var(--color-text-primary)",
                       width: 160
                     }}
                     autoFocus
@@ -156,33 +138,33 @@ export default function SettingsPage() {
                   <button
                     onClick={handleSaveName}
                     disabled={isSavingName}
-                    style={{ padding: 6, borderRadius: 6, background: "#10B981", border: "none", cursor: "pointer", color: "#fff", display: "flex", alignItems: "center" }}
+                    style={{ padding: 6, borderRadius: 6, background: "var(--color-success, #10B981)", border: "none", cursor: "pointer", color: "#fff", display: "flex", alignItems: "center" }}
                   >
                     {isSavingName ? <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} /> : <Save size={13} />}
                   </button>
                   <button
                     onClick={() => { setNewName(user?.name || ""); setIsEditingName(false); }}
-                    style={{ padding: 6, borderRadius: 6, background: "#EF4444", border: "none", cursor: "pointer", color: "#fff", display: "flex", alignItems: "center" }}
+                    style={{ padding: 6, borderRadius: 6, background: "var(--color-destructive)", border: "none", cursor: "pointer", color: "#fff", display: "flex", alignItems: "center" }}
                   >
                     <X size={13} />
                   </button>
                 </div>
               ) : (
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 12.5, color: "#64748B" }}>{user?.name || "—"}</span>
+                  <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>{user?.name || "—"}</span>
                   {nameSuccess && (
-                    <span style={{ fontSize: 11, color: "#10B981", display: "flex", alignItems: "center", gap: 2 }}>
+                    <span style={{ fontSize: 11, color: "var(--color-success, #10B981)", display: "flex", alignItems: "center", gap: 2 }}>
                       <Check size={11} /> Saved
                     </span>
                   )}
                   <button
-                    onClick={() => setIsEditingName(true)}
+                    onClick={() => { setNewName(user?.name || ""); setIsEditingName(true); }}
                     style={{
                       padding: "4px 8px",
                       borderRadius: 6,
-                      border: "1px solid #E2E8F0",
-                      background: "#fff",
-                      color: "#475569",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-surface)",
+                      color: "var(--color-text-primary)",
                       fontSize: 11,
                       fontWeight: 600,
                       cursor: "pointer",
@@ -199,21 +181,21 @@ export default function SettingsPage() {
           </div>
 
           {/* Email (Static Read-Only) */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Email Address</span>
-            <span style={{ fontSize: 12.5, color: "#64748B" }}>{user?.email || "—"}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Email Address</span>
+            <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>{user?.email || "—"}</span>
           </div>
 
           {/* Role (Static Read-Only) */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Role</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Role</span>
             <span style={{
               fontSize: 11,
               fontWeight: 700,
               padding: "2px 8px",
               borderRadius: 20,
               background: user?.role === "ADMIN" ? "#FEE2E2" : "#DBEAFE",
-              color: user?.role === "ADMIN" ? "#EF4444" : "#2563EB"
+              color: user?.role === "ADMIN" ? "#EF4444" : "var(--color-primary)"
             }}>
               {user?.role || "—"}
             </span>
@@ -221,31 +203,31 @@ export default function SettingsPage() {
 
           {/* Account ID (Static Read-Only) */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Account ID</span>
-            <span style={{ fontSize: 11.5, color: "#64748B", fontFamily: "monospace" }}>{user?.id || "—"}</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Account ID</span>
+            <span style={{ fontSize: 11.5, color: "var(--color-text-muted)", fontFamily: "monospace" }}>{user?.id || "—"}</span>
           </div>
         </div>
 
         {/* SECURITY SECTION */}
-        <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "14px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 8 }}>
-            <Lock size={16} color="#7C3AED" />
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>Security Credentials</span>
+        <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", background: "var(--color-muted)", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <Lock size={16} color="var(--color-primary)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-text-primary)" }}>Security Credentials</span>
           </div>
 
           {/* Password (Interactive Modal) */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Password</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Password</span>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 12.5, color: "#64748B" }}>••••••••••</span>
+              <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>••••••••••</span>
               <button
                 onClick={() => setIsPasswordModalOpen(true)}
                 style={{
                   padding: "4px 12px",
                   borderRadius: 7,
-                  border: "1.5px solid #E2E8F0",
-                  background: "#fff",
-                  color: "#374151",
+                  border: "1.5px solid var(--color-border)",
+                  background: "var(--color-surface)",
+                  color: "var(--color-text-primary)",
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -261,21 +243,21 @@ export default function SettingsPage() {
 
           {/* 2FA (Demo Mode) */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Two-Factor Auth (2FA)</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#EF4444" }}>Not Enabled</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Two-Factor Auth (2FA)</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-destructive)" }}>Not Enabled</span>
           </div>
         </div>
 
         {/* NOTIFICATIONS SECTION */}
-        <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "14px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 8 }}>
-            <Bell size={16} color="#F59E0B" />
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>Alert Preferences</span>
+        <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", background: "var(--color-muted)", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <Bell size={16} color="var(--color-primary)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-text-primary)" }}>Alert Preferences</span>
           </div>
 
           {/* Email Notifications */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Email Notifications</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Email Notifications</span>
             <div
               onClick={() => handleToggle("settings_email_notif", !emailNotif, setEmailNotif)}
               style={{
@@ -283,7 +265,7 @@ export default function SettingsPage() {
                 height: 22,
                 borderRadius: 11,
                 cursor: "pointer",
-                background: emailNotif ? "#10B981" : "#E2E8F0",
+                background: emailNotif ? "var(--color-primary)" : "var(--color-border)",
                 display: "flex",
                 alignItems: "center",
                 padding: "0 3px",
@@ -291,13 +273,13 @@ export default function SettingsPage() {
                 transition: "background 0.2s"
               }}
             >
-              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "var(--color-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
             </div>
           </div>
 
           {/* Deployment Alerts */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Deployment Alerts</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Deployment Alerts</span>
             <div
               onClick={() => handleToggle("settings_deploy_alerts", !deployAlerts, setDeployAlerts)}
               style={{
@@ -305,7 +287,7 @@ export default function SettingsPage() {
                 height: 22,
                 borderRadius: 11,
                 cursor: "pointer",
-                background: deployAlerts ? "#10B981" : "#E2E8F0",
+                background: deployAlerts ? "var(--color-primary)" : "var(--color-border)",
                 display: "flex",
                 alignItems: "center",
                 padding: "0 3px",
@@ -313,13 +295,13 @@ export default function SettingsPage() {
                 transition: "background 0.2s"
               }}
             >
-              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "var(--color-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
             </div>
           </div>
 
           {/* Bug Reports */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Bug Reports Alerts</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Bug Reports Alerts</span>
             <div
               onClick={() => handleToggle("settings_bug_reports", !bugReports, setBugReports)}
               style={{
@@ -327,7 +309,7 @@ export default function SettingsPage() {
                 height: 22,
                 borderRadius: 11,
                 cursor: "pointer",
-                background: bugReports ? "#10B981" : "#E2E8F0",
+                background: bugReports ? "var(--color-primary)" : "var(--color-border)",
                 display: "flex",
                 alignItems: "center",
                 padding: "0 3px",
@@ -335,32 +317,32 @@ export default function SettingsPage() {
                 transition: "background 0.2s"
               }}
             >
-              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+              <div style={{ width: 16, height: 16, borderRadius: "50%", background: "var(--color-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
             </div>
           </div>
         </div>
 
         {/* APPEARANCE SECTION */}
-        <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "14px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 8 }}>
-            <Palette size={16} color="#F97316" />
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>Appearance Preferences</span>
+        <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", background: "var(--color-muted)", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <Palette size={16} color="var(--color-primary)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-text-primary)" }}>Appearance Preferences</span>
           </div>
 
           {/* Theme Dropdown */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Theme</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Theme</span>
             <select
               value={theme}
               onChange={(e) => handleSelectChange("settings_theme", e.target.value, setTheme)}
               style={{
                 padding: "4px 8px",
                 borderRadius: 6,
-                border: "1.5px solid #E2E8F0",
+                border: "1.5px solid var(--color-border)",
                 fontSize: 12,
                 fontWeight: 600,
-                color: "#475569",
-                background: "#fff",
+                color: "var(--color-text-primary)",
+                background: "var(--color-surface)",
                 outline: "none"
               }}
             >
@@ -372,18 +354,18 @@ export default function SettingsPage() {
 
           {/* Density Dropdown */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Density</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Density</span>
             <select
               value={density}
               onChange={(e) => handleSelectChange("settings_density", e.target.value, setDensity)}
               style={{
                 padding: "4px 8px",
                 borderRadius: 6,
-                border: "1.5px solid #E2E8F0",
+                border: "1.5px solid var(--color-border)",
                 fontSize: 12,
                 fontWeight: 600,
-                color: "#475569",
-                background: "#fff",
+                color: "var(--color-text-primary)",
+                background: "var(--color-surface)",
                 outline: "none"
               }}
             >
@@ -395,18 +377,18 @@ export default function SettingsPage() {
 
           {/* Font Select */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Font Style</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Font Style</span>
             <select
               value={font}
               onChange={(e) => handleSelectChange("settings_font", e.target.value, setFont)}
               style={{
                 padding: "4px 8px",
                 borderRadius: 6,
-                border: "1.5px solid #E2E8F0",
+                border: "1.5px solid var(--color-border)",
                 fontSize: 12,
                 fontWeight: 600,
-                color: "#475569",
-                background: "#fff",
+                color: "var(--color-text-primary)",
+                background: "var(--color-surface)",
                 outline: "none"
               }}
             >
@@ -418,32 +400,32 @@ export default function SettingsPage() {
         </div>
 
         {/* PLATFORM SETUP SECTION */}
-        <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden" }}>
-          <div style={{ padding: "14px 20px", background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 8 }}>
-            <Database size={16} color="#10B981" />
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>Platform Specs</span>
+        <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", background: "var(--color-muted)", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <Database size={16} color="var(--color-primary)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--color-text-primary)" }}>Platform Specs</span>
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Database Type</span>
-            <span style={{ fontSize: 12, color: "#64748B", fontFamily: "monospace" }}>SQLite (devbrain.db)</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Database Type</span>
+            <span style={{ fontSize: 12, color: "var(--color-text-muted)", fontFamily: "monospace" }}>SQLite (devbrain.db)</span>
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>API URL Endpoint</span>
-            <span style={{ fontSize: 11.5, color: "#64748B", fontFamily: "monospace" }}>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>API URL Endpoint</span>
+            <span style={{ fontSize: 11.5, color: "var(--color-text-muted)", fontFamily: "monospace" }}>
               {process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1"}
             </span>
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px", borderBottom: "1px solid #F1F5F9" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Frontend Technology</span>
-            <span style={{ fontSize: 12.5, color: "#64748B" }}>Next.js 15 + TypeScript</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Frontend Technology</span>
+            <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>Next.js 15 + TypeScript</span>
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span style={{ fontSize: 13, color: "#374151", fontWeight: 500 }}>Backend Engine</span>
-            <span style={{ fontSize: 12.5, color: "#64748B" }}>Express.js + Prisma ORM</span>
+            <span style={{ fontSize: 13, color: "var(--color-text-primary)", fontWeight: 500 }}>Backend Engine</span>
+            <span style={{ fontSize: 12.5, color: "var(--color-text-muted)" }}>Express.js + Prisma ORM</span>
           </div>
         </div>
 
@@ -463,14 +445,14 @@ export default function SettingsPage() {
           display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000
         }}>
           <div style={{
-            background: "#fff", border: "1px solid #E2E8F0", borderRadius: 16,
+            background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 16,
             width: "100%", maxWidth: 420, padding: 24, boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)"
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0F172A" }}>Change Password</h3>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--color-text-primary)" }}>Change Password</h3>
               <button
                 onClick={() => { setIsPasswordModalOpen(false); setPasswordError(""); }}
-                style={{ background: "transparent", border: "none", color: "#64748B", cursor: "pointer" }}
+                style={{ background: "transparent", border: "none", color: "var(--color-text-muted)", cursor: "pointer" }}
               >
                 <X size={18} />
               </button>
@@ -478,43 +460,43 @@ export default function SettingsPage() {
 
             <form onSubmit={handleSavePassword} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>New Password</label>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", display: "block", marginBottom: 4 }}>New Password</label>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="At least 8 characters"
                   style={{
-                    width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #CBD5E1",
-                    fontSize: 13, outline: "none", color: "#334155"
+                    width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid var(--color-border)",
+                    fontSize: 13, outline: "none", color: "var(--color-text-primary)", background: "var(--color-surface)"
                   }}
                   required
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>Confirm New Password</label>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-primary)", display: "block", marginBottom: 4 }}>Confirm New Password</label>
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-type your password"
                   style={{
-                    width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid #CBD5E1",
-                    fontSize: 13, outline: "none", color: "#334155"
+                    width: "100%", padding: "8px 12px", borderRadius: 8, border: "1.5px solid var(--color-border)",
+                    fontSize: 13, outline: "none", color: "var(--color-text-primary)", background: "var(--color-surface)"
                   }}
                   required
                 />
               </div>
 
               {passwordError && (
-                <div style={{ fontSize: 12, color: "#EF4444", background: "#FEF2F2", padding: "8px 12px", borderRadius: 6 }}>
+                <div style={{ fontSize: 12, color: "var(--color-destructive)", background: "#FEF2F2", padding: "8px 12px", borderRadius: 6 }}>
                   {passwordError}
                 </div>
               )}
 
               {passwordSuccess && (
-                <div style={{ fontSize: 12, color: "#10B981", background: "#ECFDF5", padding: "8px 12px", borderRadius: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ fontSize: 12, color: "var(--color-success, #10B981)", background: "#ECFDF5", padding: "8px 12px", borderRadius: 6, display: "flex", alignItems: "center", gap: 6 }}>
                   <Check size={14} /> Password changed successfully!
                 </div>
               )}
@@ -524,8 +506,8 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => { setIsPasswordModalOpen(false); setPasswordError(""); }}
                   style={{
-                    padding: "8px 16px", borderRadius: 8, border: "1px solid #E2E8F0",
-                    background: "#fff", color: "#475569", fontSize: 12.5, fontWeight: 600, cursor: "pointer"
+                    padding: "8px 16px", borderRadius: 8, border: "1px solid var(--color-border)",
+                    background: "var(--color-surface)", color: "var(--color-text-primary)", fontSize: 12.5, fontWeight: 600, cursor: "pointer"
                   }}
                 >
                   Cancel
@@ -535,7 +517,7 @@ export default function SettingsPage() {
                   disabled={isSavingPassword}
                   style={{
                     padding: "8px 16px", borderRadius: 8, border: "none",
-                    background: "#7C3AED", color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: "pointer",
+                    background: "var(--color-primary)", color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: "pointer",
                     display: "flex", alignItems: "center", gap: 6
                   }}
                 >

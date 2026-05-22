@@ -5,12 +5,12 @@ import { useAuth } from "../../../lib/auth-store";
 import Avatar from "../../../components/ui/Avatar";
 import { 
   authApi, projectsApi, promptsApi, meetingsApi, deploymentsApi, 
-  analyticsApi, updateEntriesApi, versionsApi, referencesApi, connectionsApi, api,
+  analyticsApi, updateEntriesApi, versionsApi, referencesApi, connectionsApi,
   type User, type Project, type Prompt, type Meeting, type Deployment, 
   type UpdateEntry, type ProjectVersion, type Reference, type SharedConnection
 } from "../../../lib/api";
 import { 
-  Users, Share2, ArrowRight, Check, Loader2, Lock, Unlock, 
+  Users, Share2, Check, Loader2, Lock, Unlock, 
   ExternalLink, X, FolderKanban, BarChart3, ClipboardList, 
   BrainCircuit, BookMarked, MessageSquare, GitCommit, Rocket, GitBranch, ShieldCheck
 } from "lucide-react";
@@ -38,7 +38,7 @@ export default function ConnectPage() {
   // Shared Portal Sandbox overlay states
   const [activeSandboxConnection, setActiveSandboxConnection] = useState<SharedConnection | null>(null);
   const [sandboxTab, setSandboxTab] = useState<string>("");
-  const [sandboxData, setSandboxData] = useState<any>(null);
+  const [sandboxData, setSandboxData] = useState<unknown>(null);
   const [sandboxLoading, setSandboxLoading] = useState<boolean>(false);
 
   // Available modules list as specified in request
@@ -134,7 +134,7 @@ export default function ConnectPage() {
       
       // Push shared notification so backend activity system captures it for everyone
       try {
-        await api("/activity", {
+        await requestApi("/activity", {
           method: "POST",
           body: JSON.stringify({
             userId: user?.id,
@@ -143,7 +143,7 @@ export default function ConnectPage() {
             message: `${user?.name} (${user?.role}) connected with ${targetUser.name} (${targetUser.role}) and shared ${project.name}'s [${selectedModules.map(m => modules.find(mod => mod.id === m)?.label).join(", ")}] details.`
           })
         });
-      } catch (err) {
+      } catch {
         // Noop if background logging fails
       }
       
@@ -249,7 +249,7 @@ export default function ConnectPage() {
   };
 
   // Helper function for ad-hoc api calls
-  async function api(path: string, options: RequestInit = {}): Promise<any> {
+  async function requestApi(path: string, options: RequestInit = {}): Promise<unknown> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string>),
@@ -262,22 +262,26 @@ export default function ConnectPage() {
     return res.json();
   }
 
+  const sandboxProject = sandboxData as Project | null;
+  const sandboxMetrics = sandboxData as { totalProjects?: number; totalDeployments?: number; totalPrompts?: number } | null;
+  const sandboxRecords = Array.isArray(sandboxData) ? sandboxData : [];
+
   return (
     <div style={{ padding: "28px 32px", maxWidth: 1200, margin: "0 auto", position: "relative" }}>
       
       {/* Title & Header */}
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: "#0F172A", letterSpacing: "-0.03em", display: "flex", alignItems: "center", gap: 8 }}>
-          <Users size={22} color="#2563EB" /> Share & Connect Portal
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.03em", display: "flex", alignItems: "center", gap: 8 }}>
+          <Users size={22} color="var(--color-primary)" /> Share & Connect Portal
         </h1>
-        <p style={{ fontSize: 13, color: "#64748B", marginTop: 4 }}>
+        <p style={{ fontSize: 13, color: "var(--color-text-muted)", marginTop: 4 }}>
           Establish instant secure connections with employees to instantly share real-time project statistics, databases, logs, and architecture blueprints.
         </p>
       </div>
 
       {loading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: 64 }}>
-          <Loader2 size={32} color="#2563EB" style={{ animation: "spin 1s linear infinite" }} />
+          <Loader2 size={32} color="var(--color-primary)" style={{ animation: "spin 1s linear infinite" }} />
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 24, alignItems: "flex-start" }}>
@@ -285,26 +289,26 @@ export default function ConnectPage() {
           {/* LEFT COLUMN: ACTIVE CONNECTIONS & COLLABORATIVE LINKS */}
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             
-            <div style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 16, padding: 24 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 800, color: "#0F172A", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
-                <Share2 size={16} color="#10B981" /> Active Collaboration Connections
+            <div style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 16, padding: 24 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 800, color: "var(--color-text-primary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                <Share2 size={16} color="var(--color-primary)" /> Active Collaboration Connections
               </h3>
-              <p style={{ fontSize: 12, color: "#64748B", marginBottom: 18 }}>
+              <p style={{ fontSize: 12, color: "var(--color-text-muted)", marginBottom: 18 }}>
                 Browse existing portals, see active shared modules, and enter the Collaborative Sandbox to interact with real-time assets.
               </p>
 
               {connections.length === 0 ? (
-                <div style={{ padding: "40px 20px", textAlign: "center", border: "1.5px dashed #E2E8F0", borderRadius: 12 }}>
-                  <Users size={32} color="#94A3B8" style={{ margin: "0 auto 10px" }} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>No Active Connections</span>
-                  <p style={{ fontSize: 12, color: "#94A3B8", marginTop: 4 }}>Use the sharing panel on the right to connect with your first employee.</p>
+                <div style={{ padding: "40px 20px", textAlign: "center", border: "1.5px dashed var(--color-border)", borderRadius: 12 }}>
+                  <Users size={32} color="var(--color-text-muted)" style={{ margin: "0 auto 10px" }} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text-primary)" }}>No Active Connections</span>
+                  <p style={{ fontSize: 12, color: "var(--color-text-muted)", marginTop: 4 }}>Use the sharing panel on the right to connect with your first employee.</p>
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {connections.map((conn) => (
                     <div key={conn.id} style={{
-                      background: "#F8FAFC",
-                      border: "1px solid #E2E8F0",
+                      background: "var(--color-muted)",
+                      border: "1px solid var(--color-border)",
                       borderRadius: 12,
                       padding: 16,
                       display: "flex",
@@ -318,26 +322,26 @@ export default function ConnectPage() {
                           <Avatar name={conn.targetUserName} role={conn.targetUserRole} size={32} />
                           <div>
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                              <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }}>
                                 {conn.senderName === user?.name ? `You connected with ${conn.targetUserName}` : `${conn.senderName} connected with you`}
                               </span>
                               <span style={{
                                 fontSize: 9.5, fontWeight: 700, padding: "1px 6px", borderRadius: 10,
                                 background: conn.targetUserRole === "ADMIN" ? "#FEE2E2" : "#DBEAFE",
-                                color: conn.targetUserRole === "ADMIN" ? "#EF4444" : "#2563EB"
+                                color: conn.targetUserRole === "ADMIN" ? "#EF4444" : "var(--color-primary)"
                               }}>
                                 {conn.targetUserRole}
                               </span>
                             </div>
-                            <span style={{ fontSize: 11, color: "#64748B" }}>
-                              Project: <strong style={{ color: "#334155" }}>{conn.projectName}</strong>
+                            <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
+                              Project: <strong style={{ color: "var(--color-text-primary)" }}>{conn.projectName}</strong>
                             </span>
                           </div>
                         </div>
 
                         <button
                           onClick={() => handleDeleteConnection(conn.id)}
-                          style={{ background: "transparent", border: "none", color: "#94A3B8", cursor: "pointer", fontSize: 12 }}
+                          style={{ background: "transparent", border: "none", color: "var(--color-text-muted)", cursor: "pointer", fontSize: 12 }}
                           title="Remove Connection"
                         >
                           <X size={15} />
@@ -370,8 +374,8 @@ export default function ConnectPage() {
                       </div>
 
                       {/* Launch Interactive Sandbox */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #E2E8F0", paddingTop: 10 }}>
-                        <span style={{ fontSize: 10.5, color: "#94A3B8" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--color-border)", paddingTop: 10 }}>
+                        <span style={{ fontSize: 10.5, color: "var(--color-text-muted)" }}>
                           Created {new Date(conn.createdAt).toLocaleDateString()}
                         </span>
 
@@ -406,26 +410,26 @@ export default function ConnectPage() {
           {/* RIGHT COLUMN: SHARING CONTROLS / FORM */}
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             
-            <form onSubmit={handleShare} style={{ background: "#fff", border: "1px solid #E2E8F0", borderRadius: 16, padding: 20 }}>
-              <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "#0F172A", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
-                <Share2 size={16} color="#2563EB" /> Share Asset Console
+            <form onSubmit={handleShare} style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 16, padding: 20 }}>
+              <h3 style={{ fontSize: 14.5, fontWeight: 800, color: "var(--color-text-primary)", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
+                <Share2 size={16} color="var(--color-primary)" /> Share Asset Console
               </h3>
-              <p style={{ fontSize: 11.5, color: "#64748B", marginBottom: 16 }}>
+              <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginBottom: 16 }}>
                 Connect with any teammate to configure which database and details they can access in real-time.
               </p>
 
               {/* Target User */}
               <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>Select Teammate</label>
+                <label style={{ fontSize: 11, fontWeight: 700, color: "var(--color-text-primary)", display: "block", marginBottom: 4 }}>Select Teammate</label>
                 {usersList.length === 0 ? (
-                  <span style={{ fontSize: 12, color: "#EF4444" }}>No other employees registered in system!</span>
+                  <span style={{ fontSize: 12, color: "var(--color-destructive)" }}>No other employees registered in system!</span>
                 ) : (
                   <select
                     value={selectedTargetUserId}
                     onChange={(e) => setSelectedTargetUserId(e.target.value)}
                     style={{
-                      width: "100%", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #E2E8F0",
-                      fontSize: 13, color: "#334155", background: "#fff", outline: "none"
+                      width: "100%", padding: "7px 10px", borderRadius: 8, border: "1.5px solid var(--color-border)",
+                      fontSize: 13, color: "var(--color-text-primary)", background: "var(--color-surface)", outline: "none"
                     }}
                   >
                     {usersList.map((u) => (
@@ -437,16 +441,16 @@ export default function ConnectPage() {
 
               {/* Target Project */}
               <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 11, fontWeight: 700, color: "#475569", display: "block", marginBottom: 4 }}>Select Project Context</label>
+                <label style={{ fontSize: 11, fontWeight: 700, color: "var(--color-text-primary)", display: "block", marginBottom: 4 }}>Select Project Context</label>
                 {projectsList.length === 0 ? (
-                  <span style={{ fontSize: 12, color: "#EF4444" }}>No projects configured! Create one first.</span>
+                  <span style={{ fontSize: 12, color: "var(--color-destructive)" }}>No projects configured! Create one first.</span>
                 ) : (
                   <select
                     value={selectedProjectId}
                     onChange={(e) => setSelectedProjectId(e.target.value)}
                     style={{
-                      width: "100%", padding: "7px 10px", borderRadius: 8, border: "1.5px solid #E2E8F0",
-                      fontSize: 13, color: "#334155", background: "#fff", outline: "none"
+                      width: "100%", padding: "7px 10px", borderRadius: 8, border: "1.5px solid var(--color-border)",
+                      fontSize: 13, color: "var(--color-text-primary)", background: "var(--color-surface)", outline: "none"
                     }}
                   >
                     {projectsList.map((p) => (
@@ -459,11 +463,11 @@ export default function ConnectPage() {
               {/* Modules Select Checklist */}
               <div style={{ marginBottom: 18 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <label style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>Select Shared Modules</label>
+                  <label style={{ fontSize: 11, fontWeight: 700, color: "var(--color-text-primary)" }}>Select Shared Modules</label>
                   <button
                     type="button"
                     onClick={handleSelectAll}
-                    style={{ background: "none", border: "none", color: "#2563EB", fontSize: 10.5, fontWeight: 700, cursor: "pointer" }}
+                    style={{ background: "none", border: "none", color: "var(--color-primary)", fontSize: 10.5, fontWeight: 700, cursor: "pointer" }}
                   >
                     {selectedModules.length === modules.length ? "Deselect All" : "Select All"}
                   </button>
@@ -484,7 +488,7 @@ export default function ConnectPage() {
                           padding: "6px 10px",
                           borderRadius: 8,
                           background: isChecked ? `${m.color}08` : "transparent",
-                          border: isChecked ? `1px solid ${m.color}25` : "1px solid #F1F5F9",
+                          border: isChecked ? `1px solid ${m.color}25` : "1px solid var(--color-border)",
                           cursor: "pointer",
                           transition: "all 0.15s"
                         }}
@@ -496,7 +500,7 @@ export default function ConnectPage() {
                           style={{ cursor: "pointer" }}
                         />
                         <ModIcon size={13} color={m.color} />
-                        <span style={{ fontSize: 12, fontWeight: isChecked ? 600 : 500, color: isChecked ? "#1E293B" : "#475569" }}>
+                        <span style={{ fontSize: 12, fontWeight: isChecked ? 600 : 500, color: isChecked ? "var(--color-text-primary)" : "var(--color-text-muted)" }}>
                           {m.label}
                         </span>
                       </div>
@@ -506,7 +510,7 @@ export default function ConnectPage() {
               </div>
 
               {shareSuccess && (
-                <div style={{ fontSize: 11.5, color: "#10B981", background: "#ECFDF5", padding: "8px 12px", borderRadius: 8, marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ fontSize: 11.5, color: "var(--color-primary)", background: "#ECFDF5", padding: "8px 12px", borderRadius: 8, marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}>
                   <Check size={13} /> Connection & assets shared!
                 </div>
               )}
@@ -518,7 +522,7 @@ export default function ConnectPage() {
                 style={{
                   width: "100%",
                   padding: "10px 16px",
-                  background: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+                  background: "linear-gradient(135deg, var(--color-primary) 0%, #1D4ED8 100%)",
                   color: "#fff",
                   border: "none",
                   borderRadius: 10,
@@ -559,7 +563,7 @@ export default function ConnectPage() {
           display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000
         }}>
           <div style={{
-            background: "#fff", borderRadius: 16, width: "95vw", maxWidth: 1000, height: "90vh",
+            background: "var(--color-surface)", borderRadius: 16, width: "95vw", maxWidth: 1000, height: "90vh",
             display: "flex", flexDirection: "column", overflow: "hidden",
             boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)"
           }}>
@@ -579,7 +583,7 @@ export default function ConnectPage() {
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <span style={{ fontSize: 12, color: "#94A3B8" }}>
+                <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
                   Connected with: <strong>{activeSandboxConnection.targetUserName}</strong> ({activeSandboxConnection.targetUserRole})
                 </span>
                 <button
@@ -595,8 +599,8 @@ export default function ConnectPage() {
             <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
               
               {/* Sandbox Sidebar (Modules listing) */}
-              <div style={{ width: 220, borderRight: "1px solid #E2E8F0", padding: "16px 12px", background: "#F8FAFC", display: "flex", flexDirection: "column", gap: 4 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", padding: "0 8px", marginBottom: 8 }}>
+              <div style={{ width: 220, borderRight: "1px solid var(--color-border)", padding: "16px 12px", background: "var(--color-muted)", display: "flex", flexDirection: "column", gap: 4 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--color-text-muted)", textTransform: "uppercase", padding: "0 8px", marginBottom: 8 }}>
                   Shared Assets & Modules
                 </div>
 
@@ -621,29 +625,29 @@ export default function ConnectPage() {
                         textAlign: "left",
                         fontSize: 12.5,
                         fontWeight: 600,
-                        background: isTabActive ? "#EFF6FF" : "transparent",
-                        color: isTabActive ? "#2563EB" : isShared ? "#475569" : "#94A3B8",
+                        background: isTabActive ? "var(--color-accent)" : "transparent",
+                        color: isTabActive ? "var(--color-primary)" : isShared ? "var(--color-text-primary)" : "var(--color-text-muted)",
                         cursor: isShared ? "pointer" : "not-allowed",
                         transition: "all 0.15s"
                       }}
                     >
-                      <ModIcon size={14} color={isShared ? (isTabActive ? "#2563EB" : m.color) : "#CBD5E1"} />
+                      <ModIcon size={14} color={isShared ? (isTabActive ? "var(--color-primary)" : m.color) : "var(--color-text-muted)"} />
                       <span style={{ flex: 1 }}>{m.label}</span>
-                      {!isShared ? <Lock size={10} color="#CBD5E1" /> : <Unlock size={10} style={{ opacity: 0.3 }} />}
+                      {!isShared ? <Lock size={10} color="var(--color-text-muted)" /> : <Unlock size={10} style={{ opacity: 0.3 }} />}
                     </button>
                   );
                 })}
               </div>
 
               {/* Sandbox Screen Data Viewer */}
-              <div style={{ flex: 1, padding: 24, overflowY: "auto", background: "#fff" }}>
+              <div style={{ flex: 1, padding: 24, overflowY: "auto", background: "var(--color-surface)" }}>
                 {sandboxLoading ? (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 10 }}>
-                    <Loader2 size={24} color="#2563EB" style={{ animation: "spin 1s linear infinite" }} />
-                    <span style={{ fontSize: 13, color: "#64748B" }}>Fetching live database nodes...</span>
+                    <Loader2 size={24} color="var(--color-primary)" style={{ animation: "spin 1s linear infinite" }} />
+                    <span style={{ fontSize: 13, color: "var(--color-text-muted)" }}>Fetching live database nodes...</span>
                   </div>
-                ) : !sandboxData ? (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", color: "#94A3B8" }}>
+                ) : !sandboxProject ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--color-text-muted)" }}>
                     <Users size={48} />
                     <span style={{ fontSize: 14, fontWeight: 700, marginTop: 12 }}>Collaboration Hub Active</span>
                     <p style={{ fontSize: 12, marginTop: 4 }}>Select any unlocked module on the left to pull live database records.</p>
@@ -656,16 +660,16 @@ export default function ConnectPage() {
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>📁 Shared Project Blueprint</h3>
                         <div style={{ border: "1px solid #E2E8F0", borderRadius: 12, padding: 20, background: "#F8FAFC" }}>
-                          <h4 style={{ fontSize: 15, fontWeight: 800, color: "#1E293B" }}>{sandboxData.name}</h4>
-                          <p style={{ fontSize: 13, color: "#475569", marginTop: 6, lineHeight: 1.5 }}>{sandboxData.description}</p>
+                          <h4 style={{ fontSize: 15, fontWeight: 800, color: "#1E293B" }}>{sandboxProject.name}</h4>
+                          <p style={{ fontSize: 13, color: "#475569", marginTop: 6, lineHeight: 1.5 }}>{sandboxProject.description}</p>
                           <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
                             <div>
                               <span style={{ fontSize: 11, color: "#64748B", display: "block" }}>Status</span>
-                              <strong style={{ fontSize: 13, color: "#10B981" }}>{sandboxData.status}</strong>
+                              <strong style={{ fontSize: 13, color: "#10B981" }}>{sandboxProject.status}</strong>
                             </div>
                             <div>
                               <span style={{ fontSize: 11, color: "#64748B", display: "block" }}>Owner ID</span>
-                              <strong style={{ fontSize: 12, fontFamily: "monospace", color: "#334155" }}>{sandboxData.ownerId || "System"}</strong>
+                              <strong style={{ fontSize: 12, fontFamily: "monospace", color: "#334155" }}>{sandboxProject.ownerId || "System"}</strong>
                             </div>
                           </div>
                         </div>
@@ -679,15 +683,15 @@ export default function ConnectPage() {
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
                           <div style={{ border: "1px solid #E2E8F0", borderRadius: 10, padding: 14, background: "#EFF6FF" }}>
                             <span style={{ fontSize: 11, color: "#2563EB", fontWeight: 700 }}>Total Projects</span>
-                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxData.totalProjects || 2}</div>
+                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxMetrics?.totalProjects || 2}</div>
                           </div>
                           <div style={{ border: "1px solid #E2E8F0", borderRadius: 10, padding: 14, background: "#ECFDF5" }}>
                             <span style={{ fontSize: 11, color: "#10B981", fontWeight: 700 }}>Deployments</span>
-                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxData.totalDeployments || 3}</div>
+                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxMetrics?.totalDeployments || 3}</div>
                           </div>
                           <div style={{ border: "1px solid #E2E8F0", borderRadius: 10, padding: 14, background: "#FDF2F8" }}>
                             <span style={{ fontSize: 11, color: "#EC4899", fontWeight: 700 }}>AI Prompts logged</span>
-                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxData.totalPrompts || 4}</div>
+                            <div style={{ fontSize: 24, fontWeight: 800, color: "#1E293B", marginTop: 4 }}>{sandboxMetrics?.totalPrompts || 4}</div>
                           </div>
                         </div>
                       </div>
@@ -697,11 +701,11 @@ export default function ConnectPage() {
                     {sandboxTab === "ai_prompts" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>💡 Shared Prompt Templates</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No prompt records linked to this project context.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((p: Prompt) => (
+                            {(sandboxRecords as Prompt[]).map((p) => (
                               <div key={p.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12 }}>
                                 <div style={{ fontWeight: 700, fontSize: 13.5, color: "#1E293B" }}>{p.title}</div>
                                 <code style={{ display: "block", background: "#F8FAFC", padding: 8, borderRadius: 6, fontSize: 12, marginTop: 6, whiteSpace: "pre-wrap" }}>{p.content}</code>
@@ -716,11 +720,11 @@ export default function ConnectPage() {
                     {sandboxTab === "meetings" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>🗓️ Shared Meeting Minutes</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No meeting minutes logged for this project.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((m: Meeting) => (
+                            {(sandboxRecords as Meeting[]).map((m) => (
                               <div key={m.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12, background: "#FAFAFA" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                                   <strong style={{ fontSize: 13.5, color: "#1E293B" }}>{m.title}</strong>
@@ -738,11 +742,11 @@ export default function ConnectPage() {
                     {sandboxTab === "engineering_log" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>📋 Shared Engineering Logs</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No engineering entries found.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((e: UpdateEntry) => (
+                            {(sandboxRecords as UpdateEntry[]).map((e) => (
                               <div key={e.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12 }}>
                                 <div style={{ fontWeight: 700, fontSize: 13.5, color: "#1E293B" }}>{e.featureName ?? "Log Entry"}</div>
                                 <span style={{ fontSize: 11, color: "#94A3B8" }}>Category: {e.taskType}</span>
@@ -758,11 +762,11 @@ export default function ConnectPage() {
                     {sandboxTab === "references" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>📚 Shared Documentation References</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No references linked to this connection.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((r: Reference) => (
+                            {(sandboxRecords as Reference[]).map((r) => (
                               <div key={r.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12 }}>
                                 <div style={{ fontWeight: 700, fontSize: 13.5, color: "#2563EB" }}>{r.title}</div>
                                 <span style={{ fontSize: 11, color: "#94A3B8" }}>Type: {r.type}</span>
@@ -778,11 +782,11 @@ export default function ConnectPage() {
                     {sandboxTab === "deployments" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>🚀 Shared Deployment Logs</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No active deployments records.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((d: Deployment) => (
+                            {(sandboxRecords as Deployment[]).map((d) => (
                               <div key={d.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12, display: "flex", justifyContent: "space-between" }}>
                                 <div>
                                   <strong style={{ fontSize: 13.5, color: "#1E293B" }}>Environment: {d.environment}</strong>
@@ -807,11 +811,11 @@ export default function ConnectPage() {
                     {sandboxTab === "version_history" && (
                       <div>
                         <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0F172A", marginBottom: 12 }}>⚙️ Shared Version Logs</h3>
-                        {sandboxData.length === 0 ? (
+                        {sandboxRecords.length === 0 ? (
                           <div style={{ padding: 20, textAlign: "center", color: "#64748B", fontSize: 13 }}>No version logs released.</div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {sandboxData.map((v: ProjectVersion) => (
+                            {(sandboxRecords as ProjectVersion[]).map((v) => (
                               <div key={v.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8, padding: 12 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                                   <strong style={{ fontSize: 13.5, color: "#7C3AED" }}>Release {v.version}</strong>
@@ -835,10 +839,10 @@ export default function ConnectPage() {
                             {(() => {
                               let stack: string[] = [];
                               try {
-                                stack = JSON.parse(sandboxData.stack);
+                                stack = JSON.parse(sandboxProject.stack);
                               } catch {
-                                stack = typeof sandboxData.stack === "string" 
-                                  ? (sandboxData.stack as string).split(",") 
+                                stack = typeof sandboxProject.stack === "string" 
+                                  ? sandboxProject.stack.split(",") 
                                   : ["Client (Next.js)", "API Node (Express)", "Database (SQLite)"];
                               }
                               return stack.map((item, idx) => (

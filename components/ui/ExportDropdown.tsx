@@ -27,19 +27,19 @@ export default function ExportDropdown({ onExport, label = "Export" }: ExportDro
         style={{
           display: "flex", alignItems: "center", gap: 6,
           padding: "8px 14px", borderRadius: 8,
-          border: "1.5px solid #E2E8F0", background: "#fff",
-          color: "#374151", fontSize: 13, fontWeight: 600,
+          border: "1.5px solid var(--color-border)", background: "var(--color-surface)",
+          color: "var(--color-text-primary)", fontSize: 13, fontWeight: 600,
           cursor: "pointer", transition: "all 0.15s",
           boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
         }}
       >
-        <Download size={14} color="#64748B" /> {label}
+        <Download size={14} color="var(--color-text-muted)" /> {label}
       </button>
 
       {open && (
         <div style={{
           position: "absolute", top: "100%", right: 0, marginTop: 6,
-          background: "#fff", border: "1px solid #E2E8F0", borderRadius: 10,
+          background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 10,
           boxShadow: "0 4px 12px rgba(0,0,0,0.08)", width: 140, zIndex: 50,
           padding: 6, display: "flex", flexDirection: "column", gap: 2,
         }}>
@@ -61,7 +61,7 @@ export default function ExportDropdown({ onExport, label = "Export" }: ExportDro
 const itemStyle = {
   display: "flex", alignItems: "center", gap: 8,
   padding: "8px 10px", borderRadius: 6, border: "none",
-  background: "transparent", color: "#374151", fontSize: 13,
+  background: "transparent", color: "var(--color-text-primary)", fontSize: 13,
   fontWeight: 500, cursor: "pointer", textAlign: "left" as const,
   width: "100%",
 };

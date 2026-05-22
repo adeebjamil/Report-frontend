@@ -43,8 +43,11 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as any).error ?? "Request failed");
+    const errJson = await res.json().catch(() => null);
+    const errMsg = errJson && typeof errJson === "object" && "error" in errJson
+      ? (errJson as { error?: string }).error
+      : res.statusText;
+    throw new Error(errMsg ?? "Request failed");
   }
 
   if (res.status === 204) return undefined as T;
@@ -117,9 +120,9 @@ export const meetingsApi = {
   remove:    (id: string)                   => request(`/meetings/${id}`, { method: "DELETE" }),
   toggleItem:(id: string, itemId: string, isDone: boolean) =>
     request(`/meetings/${id}/action-items/${itemId}`, { method: "PATCH", body: JSON.stringify({ isDone }) }),
-  getShares: (id: string)                   => request<{ data: any[] }>(`/meetings/${id}/shares`),
+  getShares: (id: string)                   => request<{ data: Record<string, unknown>[] }>(`/meetings/${id}/shares`),
   addShare:  (id: string, userId: string, accessLevel: string) =>
-    request<{ data: any }>(`/meetings/${id}/shares`, { method: "POST", body: JSON.stringify({ userId, accessLevel }) }),
+    request<{ data: unknown }>(`/meetings/${id}/shares`, { method: "POST", body: JSON.stringify({ userId, accessLevel }) }),
 };
 
 // DEPLOYMENTS
@@ -144,7 +147,7 @@ export const activityApi = {
 
 // ENGINEERING LOG (Update Entries)
 export const updateEntriesApi = {
-  list:   (p?: Record<string, string>) => request<{ data: UpdateEntry[]; meta: any }>("/update-entries" + buildQuery(p)),
+  list:   (p?: Record<string, string>) => request<{ data: UpdateEntry[]; meta: unknown }>("/update-entries" + buildQuery(p)),
   get:    (id: string)                 => request<{ data: UpdateEntry }>(`/update-entries/${id}`),
   create: (body: Partial<UpdateEntry>) => request<{ data: UpdateEntry }>("/update-entries", { method: "POST", body: JSON.stringify(body) }),
   update: (id: string, b: Partial<UpdateEntry>) => request<{ data: UpdateEntry }>(`/update-entries/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
@@ -183,7 +186,7 @@ export const connectionsApi = {
 };
 
 // ─── Generic fetch helper (for pages that need ad-hoc calls) ─────────────────
-export async function api(path: string, options: RequestInit = {}): Promise<any> {
+export async function api(path: string, options: RequestInit = {}): Promise<unknown> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
@@ -194,8 +197,11 @@ export async function api(path: string, options: RequestInit = {}): Promise<any>
   const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
   const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as any).error ?? "Request failed");
+    const errJson = await res.json().catch(() => null);
+    const errMsg = errJson && typeof errJson === "object" && "error" in errJson
+      ? (errJson as { error?: string }).error
+      : res.statusText;
+    throw new Error(errMsg ?? "Request failed");
   }
   if (res.status === 204) return {};
   return res.json();

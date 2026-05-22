@@ -28,21 +28,46 @@ export default function ProjectsPage() {
     try {
       const res = await projectsApi.list({ search, status, limit: "20" });
       setProjects(res.data); setTotal(res.meta?.total ?? res.data.length);
-    } catch (e: any) { setError(e.message); }
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Failed to load projects");
+    }
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, [search, status]);
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await projectsApi.list({ search, status, limit: "20" });
+        if (cancelled) return;
+        setProjects(res.data);
+        setTotal(res.meta?.total ?? res.data.length);
+      } catch (error: unknown) {
+        if (!cancelled) {
+          setError(error instanceof Error ? error.message : "Failed to load projects");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [search, status]);
 
   async function createProject() {
     if (!form.name.trim()) return;
     setCreating(true);
     try {
       const stackArr = form.stack.split(",").map((s) => s.trim()).filter(Boolean);
-      await projectsApi.create({ ...form, stack: stackArr as any });
+      await projectsApi.create({ ...form, stack: JSON.stringify(stackArr) });
       setShowForm(false); setForm({ name: "", description: "", stack: "", status: "ACTIVE", repoUrl: "", liveUrl: "" });
       await load();
-    } catch (e: any) { setError(e.message); }
+    } catch (error: unknown) { setError(error instanceof Error ? error.message : "Failed to create project"); }
     finally { setCreating(false); }
   }
 
@@ -61,8 +86,8 @@ export default function ProjectsPage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: "#0F172A", letterSpacing: "-0.03em" }}>Projects</h1>
-          <p style={{ fontSize: 14, color: "#64748B", marginTop: 4 }}>{total} project{total !== 1 ? "s" : ""} in your workspace</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.03em" }}>Projects</h1>
+          <p style={{ fontSize: 14, color: "var(--color-text-muted)", marginTop: 4 }}>{total} project{total !== 1 ? "s" : ""} in your workspace</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <ExportDropdown onExport={(format) => {
@@ -81,25 +106,25 @@ export default function ProjectsPage() {
       {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
         <div style={{ position: "relative", flex: 1, maxWidth: 340 }}>
-          <Search size={14} color="#94A3B8" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
+          <Search size={14} color="var(--color-text-muted)" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects…"
-            style={{ width: "100%", paddingLeft: 32, paddingRight: 12, height: 36, borderRadius: 8, border: "1.5px solid #E2E8F0", background: "#F8FAFC", fontSize: 13, outline: "none", color: "#0F172A" }}
+            style={{ width: "100%", paddingLeft: 32, paddingRight: 12, height: 36, borderRadius: 8, border: "1.5px solid var(--color-border)", background: "var(--color-muted)", fontSize: 13, outline: "none", color: "var(--color-text-primary)" }}
           />
         </div>
         <select value={status} onChange={(e) => setStatus(e.target.value)}
-          style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid #E2E8F0", background: "#F8FAFC", fontSize: 13, color: "#0F172A", cursor: "pointer" }}>
+          style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid var(--color-border)", background: "var(--color-muted)", fontSize: 13, color: "var(--color-text-primary)", cursor: "pointer" }}>
           {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s || "All Statuses"}</option>)}
         </select>
       </div>
 
-      {error && <div style={{ color: "#DC2626", display: "flex", gap: 8, alignItems: "center", marginBottom: 16 }}><AlertCircle size={14} />{error}</div>}
+      {error && <div style={{ color: "var(--color-destructive)", display: "flex", gap: 8, alignItems: "center", marginBottom: 16 }}><AlertCircle size={14} />{error}</div>}
 
       {/* Create Form */}
       {showForm && (
         <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: "#0F172A", marginBottom: 14 }}>New Project</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text-primary)", marginBottom: 14 }}>New Project</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <input placeholder="Project name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input" />
             <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="input">
@@ -121,12 +146,12 @@ export default function ProjectsPage() {
 
       {/* Projects Grid */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: 48 }}><Loader2 size={24} color="#2563EB" className="spin" /></div>
+        <div style={{ display: "flex", justifyContent: "center", padding: 48 }}><Loader2 size={24} color="var(--color-primary)" className="spin" /></div>
       ) : projects.length === 0 ? (
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <FolderOpen size={40} color="#CBD5E1" style={{ margin: "0 auto 12px" }} />
-          <div style={{ fontWeight: 600, color: "#0F172A" }}>No projects found</div>
-          <div style={{ fontSize: 13, color: "#94A3B8", marginTop: 4 }}>
+          <FolderOpen size={40} color="var(--color-text-muted)" style={{ margin: "0 auto 12px" }} />
+          <div style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>No projects found</div>
+          <div style={{ fontSize: 13, color: "var(--color-text-muted)", marginTop: 4 }}>
             {search || status ? "Try a different search or filter" : "Create your first project to get started"}
           </div>
         </div>
@@ -138,8 +163,8 @@ export default function ProjectsPage() {
               <div key={p.id} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15, color: "#0F172A" }}>{p.name}</div>
-                    <div style={{ fontSize: 12.5, color: "#64748B", marginTop: 2, lineHeight: 1.5 }}>{p.description ?? "No description"}</div>
+                    <div style={{ fontWeight: 700, fontSize: 15, color: "var(--color-text-primary)" }}>{p.name}</div>
+                    <div style={{ fontSize: 12.5, color: "var(--color-text-muted)", marginTop: 2, lineHeight: 1.5 }}>{p.description ?? "No description"}</div>
                   </div>
                   <div style={{ display: "flex", gap: 4 }}>
                     <button onClick={() => toggleStar(p.id)} title="Star"
@@ -159,7 +184,7 @@ export default function ProjectsPage() {
                     {stack.slice(0, 5).map((t: string) => (
                       <span key={t} style={{
                         padding: "2px 8px", borderRadius: 99, fontSize: 11, fontWeight: 500,
-                        background: "#EFF6FF", color: "#2563EB", border: "1px solid #BFDBFE",
+                        background: "var(--color-accent)", color: "var(--color-primary)", border: "1px solid var(--color-border)",
                       }}>{t}</span>
                     ))}
                   </div>
@@ -168,10 +193,10 @@ export default function ProjectsPage() {
                 {/* Progress */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                    <span style={{ fontSize: 11, color: "#64748B" }}>Progress</span>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: "#0F172A" }}>{p.progress}%</span>
+                    <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>Progress</span>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-primary)" }}>{p.progress}%</span>
                   </div>
-                  <div style={{ height: 4, background: "#E2E8F0", borderRadius: 99 }}>
+                  <div style={{ height: 4, background: "var(--color-border)", borderRadius: 99 }}>
                     <div style={{ height: 4, width: `${p.progress}%`, background: STATUS_COLOR[p.status] ?? "#2563EB", borderRadius: 99, transition: "width 0.4s" }} />
                   </div>
                 </div>
@@ -180,9 +205,9 @@ export default function ProjectsPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: 11.5, fontWeight: 600, color: STATUS_COLOR[p.status], background: `${STATUS_COLOR[p.status]}15`, padding: "3px 8px", borderRadius: 99 }}>{p.status}</span>
                   <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                    {p.repoUrl && <a href={p.repoUrl} target="_blank" rel="noreferrer"><GitBranch size={14} color="#94A3B8" /></a>}
-                    {p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} color="#94A3B8" /></a>}
-                    <Link href={`/projects/${p.id}`} style={{ fontSize: 12, color: "#2563EB", fontWeight: 600, textDecoration: "none" }}>
+                    {p.repoUrl && <a href={p.repoUrl} target="_blank" rel="noreferrer"><GitBranch size={14} color="var(--color-text-muted)" /></a>}
+                    {p.liveUrl && <a href={p.liveUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} color="var(--color-text-muted)" /></a>}
+                    <Link href={`/projects/${p.id}`} style={{ fontSize: 12, color: "var(--color-primary)", fontWeight: 600, textDecoration: "none" }}>
                       View Project →
                     </Link>
                   </div>
@@ -192,7 +217,7 @@ export default function ProjectsPage() {
           })}
         </div>
       )}
-      <style>{`.spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.input{padding:9px 12px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:13px;color:#0F172A;background:#F8FAFC;outline:none;width:100%;box-sizing:border-box}`}</style>
+      <style>{`.spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.input{padding:9px 12px;border:1.5px solid var(--color-border);border-radius:8px;font-size:13px;color:var(--color-text-primary);background:var(--color-muted);outline:none;width:100%;box-sizing:border-box}`}</style>
     </div>
   );
 }

@@ -7,7 +7,7 @@ interface AvatarProps {
   style?: React.CSSProperties;
 }
 
-export default function Avatar({ name = "User", role = "ENGINEER", size = 30, style }: AvatarProps) {
+export default function Avatar({ name = "User", size = 30, style }: AvatarProps) {
   const isFemale = (n: string) => {
     const lower = n.toLowerCase();
     return lower.includes("sarah") || lower.includes("alice") || lower.includes("female") || lower.includes("girl") || lower.includes("woman") || lower.includes("femae");

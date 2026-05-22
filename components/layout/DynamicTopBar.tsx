@@ -1,12 +1,12 @@
 "use client";
 
-import { Bell, Search, Command, LogOut, Folder, Calendar, Lightbulb, Rocket, Bug, Settings, Loader2, ArrowRight, X } from "lucide-react";
+import { Search, Command, LogOut, Folder, Calendar, Lightbulb, Loader2, ArrowRight, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../../lib/auth-store";
 import { useNotificationStore } from "../../lib/notification-store";
 import Avatar from "../ui/Avatar";
 import { useState, useEffect, useRef } from "react";
-import { projectsApi, promptsApi, meetingsApi, activityApi, type Project, type Prompt, type Meeting, type ActivityLog } from "../../lib/api";
+import { projectsApi, promptsApi, meetingsApi, type Project, type Prompt, type Meeting } from "../../lib/api";
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   "/dashboard":   { title: "Dashboard",        subtitle: "Engineering intelligence overview" },
@@ -18,37 +18,7 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   "/architecture":{ title: "Architecture",      subtitle: "System design canvas" },
 };
 
-function formatTimeAgo(dateString: string): string {
-  const now = new Date();
-  const date = new Date(dateString);
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return "Yesterday";
-  return `${diffDays}d ago`;
-}
-
-function getNotificationIcon(type: string) {
-  switch (type) {
-    case "project_created":
-      return <div style={{ background: "rgba(37,99,235,0.1)", color: "#2563EB", padding: 8, borderRadius: 8 }}><Folder size={15} /></div>;
-    case "meeting_logged":
-      return <div style={{ background: "rgba(16,185,129,0.1)", color: "#10B981", padding: 8, borderRadius: 8 }}><Calendar size={15} /></div>;
-    case "prompt_saved":
-      return <div style={{ background: "rgba(249,115,22,0.1)", color: "#F97316", padding: 8, borderRadius: 8 }}><Lightbulb size={15} /></div>;
-    case "deploy":
-    case "deployment":
-      return <div style={{ background: "rgba(99,102,241,0.1)", color: "#6366F1", padding: 8, borderRadius: 8 }}><Rocket size={15} /></div>;
-    case "bug_fixed":
-      return <div style={{ background: "rgba(239,68,68,0.1)", color: "#EF4444", padding: 8, borderRadius: 8 }}><Bug size={15} /></div>;
-    default:
-      return <div style={{ background: "rgba(100,116,139,0.1)", color: "#64748B", padding: 8, borderRadius: 8 }}><Settings size={15} /></div>;
-  }
-}
+// Notification helpers removed to avoid unused-symbol warnings. Will reintroduce when notifications UI is used.
 
 export default function DynamicTopBar() {
   const pathname = usePathname();
@@ -58,17 +28,7 @@ export default function DynamicTopBar() {
   const info = PAGE_TITLES[pathname] ?? { title: "DevBrain", subtitle: "" };
 
   // Notifications State Management
-  const {
-    notifications,
-    unreadCount,
-    isLoading: loadingNotifications,
-    fetchNotifications,
-    markAllAsRead,
-    initializeSocket,
-    disconnectSocket
-  } = useNotificationStore();
-
-  const [showNotifications, setShowNotifications] = useState(false);
+  const { fetchNotifications, initializeSocket, disconnectSocket } = useNotificationStore();
 
   // Search States
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -81,48 +41,7 @@ export default function DynamicTopBar() {
   });
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
-
-  // Keyboard shortcut Ctrl+K / Cmd+K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (isSearchOpen) {
-          setIsSearchOpen(false);
-        } else {
-          handleOpenSearch();
-        }
-      }
-      if (e.key === "Escape") {
-        setIsSearchOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSearchOpen]);
-
-  // Click outside to close notifications dropdown
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setShowNotifications(false);
-      }
-    };
-    window.addEventListener("mousedown", handleClickOutside);
-    return () => window.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Fetch initial notifications and initialize real-time connection between Admin & Employees
-  useEffect(() => {
-    if (user) {
-      fetchNotifications(25);
-      initializeSocket(user.id);
-    }
-    return () => {
-      disconnectSocket();
-    };
-  }, [user, fetchNotifications, initializeSocket, disconnectSocket]);
+  
 
   const handleOpenSearch = async () => {
     setIsSearchOpen(true);
@@ -147,14 +66,39 @@ export default function DynamicTopBar() {
     }
   };
 
-  const handleToggleNotifications = async () => {
-    setShowNotifications(!showNotifications);
-    if (!showNotifications) {
-      markAllAsRead();
-      // Instantly refresh the feed to pull the latest state
+  // Keyboard shortcut Ctrl+K / Cmd+K
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (isSearchOpen) {
+          setIsSearchOpen(false);
+        } else {
+          handleOpenSearch();
+        }
+      }
+      if (e.key === "Escape") {
+        setIsSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSearchOpen]);
+
+  // Notifications UI removed — no outside-click handler required
+
+  // Fetch initial notifications and initialize real-time connection between Admin & Employees
+  useEffect(() => {
+    if (user) {
       fetchNotifications(25);
+      initializeSocket(user.id);
     }
-  };
+    return () => {
+      disconnectSocket();
+    };
+  }, [user, fetchNotifications, initializeSocket, disconnectSocket]);
+
+  // Notification toggle removed; keep handler in codebase if needed later.
 
   const handleResultClick = (path: string) => {
     setIsSearchOpen(false);
@@ -190,15 +134,15 @@ export default function DynamicTopBar() {
     <header style={{
       height: 60, display: "flex", alignItems: "center",
       justifyContent: "space-between", padding: "0 28px",
-      borderBottom: "1px solid #E2E8F0", background: "#FFFFFF",
+      borderBottom: "1px solid var(--color-border)", background: "var(--color-surface)",
       flexShrink: 0, gap: 16,
-      boxShadow: "0 1px 3px rgba(15,23,42,0.06)",
+      boxShadow: "0 1px 3px rgba(49,46,129,0.06)",
       position: "relative",
     }}>
       {/* Title block */}
       <div style={{ minWidth: 0 }}>
-        <h1 style={{ fontSize: 16, fontWeight: 700, color: "#0F172A", letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{info.title}</h1>
-        {info.subtitle && <p style={{ fontSize: 11.5, color: "#94A3B8", marginTop: -1 }}>{info.subtitle}</p>}
+        <h1 style={{ fontSize: 16, fontWeight: 700, color: "var(--color-text-primary)", letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{info.title}</h1>
+        {info.subtitle && <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: -1 }}>{info.subtitle}</p>}
       </div>
 
       {/* Clickable Search Trigger */}
@@ -207,23 +151,23 @@ export default function DynamicTopBar() {
           onClick={handleOpenSearch}
           style={{
             display: "flex", alignItems: "center", gap: 8,
-            background: "#F8FAFC", border: "1px solid #E2E8F0",
+            background: "var(--color-muted)", border: "1px solid var(--color-border)",
             borderRadius: 8, padding: "7px 12px", cursor: "text",
             transition: "border-color 0.15s ease, box-shadow 0.15s ease",
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "#CBD5E1";
-            e.currentTarget.style.boxShadow = "0 2px 4px rgba(15,23,42,0.02)";
+            e.currentTarget.style.borderColor = "var(--color-ring)";
+            e.currentTarget.style.boxShadow = "0 2px 4px rgba(139,92,246,0.08)";
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "#E2E8F0";
+            e.currentTarget.style.borderColor = "var(--color-border)";
             e.currentTarget.style.boxShadow = "none";
           }}
         >
-          <Search size={13} color="#94A3B8" />
-          <span style={{ fontSize: 13, color: "#94A3B8", flex: 1, userSelect: "none" }}>Search projects, prompts, meetings...</span>
-          <div style={{ display: "flex", alignItems: "center", gap: 2, background: "#F1F5F9", border: "1px solid #E2E8F0", borderRadius: 4, padding: "1px 6px" }}>
-            <Command size={9} color="#94A3B8" /><span style={{ fontSize: 10, color: "#94A3B8", fontWeight: 600 }}>K</span>
+          <Search size={13} color="var(--color-text-muted)" />
+          <span style={{ fontSize: 13, color: "var(--color-text-muted)", flex: 1, userSelect: "none" }}>Search projects, prompts, meetings...</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 2, background: "var(--color-accent)", border: "1px solid var(--color-border)", borderRadius: 4, padding: "1px 6px" }}>
+            <Command size={9} color="var(--color-text-muted)" /><span style={{ fontSize: 10, color: "var(--color-text-muted)", fontWeight: 600 }}>K</span>
           </div>
         </div>
       </div>
@@ -235,23 +179,23 @@ export default function DynamicTopBar() {
         <div style={{ position: "relative" }}>
           <button
             onClick={() => setShowMenu((v) => !v)}
-            style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px 4px 4px", borderRadius: 10, border: "1px solid #E2E8F0", background: "#F8FAFC", cursor: "pointer" }}
+            style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px 4px 4px", borderRadius: 10, border: "1px solid var(--color-border)", background: "var(--color-muted)", cursor: "pointer" }}
           >
             <Avatar name={user?.name} role={user?.role} size={28} />
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>{user?.name?.split(" ")[0] ?? "User"}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-text-primary)" }}>{user?.name?.split(" ")[0] ?? "User"}</span>
           </button>
 
           {showMenu && (
             <>
               <div onClick={() => setShowMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
-              <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", width: 200, background: "#FFFFFF", borderRadius: 10, border: "1px solid #E2E8F0", boxShadow: "0 8px 24px rgba(15,23,42,0.12)", zIndex: 100, overflow: "hidden" }}>
-                <div style={{ padding: "12px 14px", borderBottom: "1px solid #F1F5F9" }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: "#0F172A" }}>{user?.name}</div>
-                  <div style={{ fontSize: 11.5, color: "#94A3B8", marginTop: 2 }}>{user?.email}</div>
+              <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", width: 200, background: "var(--color-surface)", borderRadius: 10, border: "1px solid var(--color-border)", boxShadow: "0 8px 24px rgba(49,46,129,0.12)", zIndex: 100, overflow: "hidden" }}>
+                <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--color-muted)" }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: "var(--color-text-primary)" }}>{user?.name}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: 2 }}>{user?.email}</div>
                 </div>
                 <button
                   onClick={() => { setShowMenu(false); logout(); }}
-                  style={{ width: "100%", padding: "10px 14px", display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", color: "#DC2626", fontSize: 13, fontWeight: 500 }}
+                  style={{ width: "100%", padding: "10px 14px", display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", color: "var(--color-destructive)", fontSize: 13, fontWeight: 500 }}
                 >
                   <LogOut size={14} /> Sign out
                 </button>
@@ -267,7 +211,7 @@ export default function DynamicTopBar() {
       {isSearchOpen && (
         <div style={{
           position: "fixed", inset: 0, 
-          background: "rgba(15, 23, 42, 0.35)",
+          background: "rgba(49, 46, 129, 0.35)",
           backdropFilter: "blur(4px)",
           WebkitBackdropFilter: "blur(4px)",
           display: "flex", alignItems: "flex-start", justifyContent: "center",
@@ -279,15 +223,15 @@ export default function DynamicTopBar() {
           {/* Modal Box */}
           <div style={{
             position: "relative", width: "100%", maxWidth: 620,
-            background: "#FFFFFF", borderRadius: 16,
-            border: "1px solid #E2E8F0",
-            boxShadow: "0 25px 50px -12px rgba(15,23,42,0.25)",
+            background: "var(--color-surface)", borderRadius: 16,
+            border: "1px solid var(--color-border)",
+            boxShadow: "0 25px 50px -12px rgba(49,46,129,0.25)",
             overflow: "hidden", display: "flex", flexDirection: "column",
             maxHeight: 520, animation: "scaleUp 0.15s ease-out"
           }}>
             {/* Input Header */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", borderBottom: "1px solid #F1F5F9" }}>
-              <Search size={18} color="#64748B" />
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", borderBottom: "1px solid var(--color-muted)" }}>
+              <Search size={18} color="var(--color-text-muted)" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -296,13 +240,13 @@ export default function DynamicTopBar() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   flex: 1, border: "none", outline: "none",
-                  fontSize: 14.5, color: "#0F172A", fontWeight: 500,
+                  fontSize: 14.5, color: "var(--color-text-primary)", fontWeight: 500,
                   background: "transparent",
                 }}
               />
               <button 
                 onClick={() => setIsSearchOpen(false)}
-                style={{ background: "#F1F5F9", border: "none", padding: 4, borderRadius: 6, cursor: "pointer", color: "#64748B" }}
+                style={{ background: "var(--color-muted)", border: "none", padding: 4, borderRadius: 6, cursor: "pointer", color: "var(--color-text-muted)" }}
               >
                 <X size={14} />
               </button>
@@ -311,39 +255,39 @@ export default function DynamicTopBar() {
             {/* Content Results */}
             <div style={{ flex: 1, overflowY: "auto", padding: "14px 18px" }}>
               {loadingSearch ? (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 40, gap: 10, color: "#64748B" }}>
-                  <Loader2 size={24} className="animate-spin" style={{ color: "#2563EB" }} />
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 40, gap: 10, color: "var(--color-text-muted)" }}>
+                  <Loader2 size={24} className="animate-spin" style={{ color: "var(--color-primary)" }} />
                   <span style={{ fontSize: 13, fontWeight: 500 }}>Indexing search repository...</span>
                 </div>
               ) : !searchQuery ? (
                 <div>
-                  <h4 style={{ fontSize: 11, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Suggestions</h4>
+                  <h4 style={{ fontSize: 11, fontWeight: 700, color: "var(--color-text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Suggestions</h4>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     <div 
                       onClick={() => handleResultClick("/projects")}
-                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "#F8FAFC", color: "#334155", fontSize: 13, fontWeight: 600 }}
+                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "var(--color-muted)", color: "var(--color-text-primary)", fontSize: 13, fontWeight: 600 }}
                     >
-                      <Folder size={15} color="#2563EB" /> Manage Active Projects
+                      <Folder size={15} color="var(--color-primary)" /> Manage Active Projects
                     </div>
                     <div 
                       onClick={() => handleResultClick("/prompts")}
-                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "#F8FAFC", color: "#334155", fontSize: 13, fontWeight: 600 }}
+                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "var(--color-muted)", color: "var(--color-text-primary)", fontSize: 13, fontWeight: 600 }}
                     >
                       <Lightbulb size={15} color="#F97316" /> Reuse Engineering Prompts
                     </div>
                     <div 
                       onClick={() => handleResultClick("/meetings")}
-                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "#F8FAFC", color: "#334155", fontSize: 13, fontWeight: 600 }}
+                      style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8, cursor: "pointer", background: "var(--color-muted)", color: "var(--color-text-primary)", fontSize: 13, fontWeight: 600 }}
                     >
                       <Calendar size={15} color="#10B981" /> Search Meeting Actions & Decisions
                     </div>
                   </div>
                 </div>
               ) : !hasAnyResults ? (
-                <div style={{ padding: "40px 20px", textAlign: "center", color: "#64748B" }}>
+                <div style={{ padding: "40px 20px", textAlign: "center", color: "var(--color-text-muted)" }}>
                   <Search size={28} style={{ margin: "0 auto 12px", strokeWidth: 1.5, opacity: 0.6 }} />
-                  <p style={{ fontSize: 13.5, fontWeight: 600 }}>No results found for "{searchQuery}"</p>
-                  <p style={{ fontSize: 11.5, color: "#94A3B8", marginTop: 4 }}>Try checking spelling or type another keyword.</p>
+                  <p style={{ fontSize: 13.5, fontWeight: 600 }}>No results found for &quot;{searchQuery}&quot;</p>
+                  <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: 4 }}>Try checking spelling or type another keyword.</p>
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -351,7 +295,7 @@ export default function DynamicTopBar() {
                   {/* PROJECTS MATCHES */}
                   {filteredProjects.length > 0 && (
                     <div>
-                      <h4 style={{ fontSize: 11, fontWeight: 700, color: "#7C3AED", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+                      <h4 style={{ fontSize: 11, fontWeight: 700, color: "var(--color-primary)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
                         📁 Projects ({filteredProjects.length})
                       </h4>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -360,24 +304,24 @@ export default function DynamicTopBar() {
                             key={p.id}
                             onClick={() => handleResultClick(`/projects`)}
                             style={{
-                              padding: "10px 12px", borderRadius: 8, border: "1px solid #F1F5F9",
+                              padding: "10px 12px", borderRadius: 8, border: "1px solid var(--color-muted)",
                               cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center",
                               transition: "all 0.15s ease",
                             }}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = "#E2E8F0";
-                              e.currentTarget.style.background = "#F8FAFC";
+                              e.currentTarget.style.borderColor = "var(--color-border)";
+                              e.currentTarget.style.background = "var(--color-muted)";
                             }}
                             onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = "#F1F5F9";
+                              e.currentTarget.style.borderColor = "var(--color-muted)";
                               e.currentTarget.style.background = "transparent";
                             }}
                           >
                             <div>
-                              <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>{p.name}</span>
-                              <p style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>{p.description || "No description provided."}</p>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }}>{p.name}</span>
+                              <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: 2 }}>{p.description || "No description provided."}</p>
                             </div>
-                            <ArrowRight size={13} color="#94A3B8" />
+                            <ArrowRight size={13} color="var(--color-text-muted)" />
                           </div>
                         ))}
                       </div>
@@ -396,26 +340,26 @@ export default function DynamicTopBar() {
                             key={pr.id}
                             onClick={() => handleResultClick(`/prompts`)}
                             style={{
-                              padding: "10px 12px", borderRadius: 8, border: "1px solid #F1F5F9",
+                              padding: "10px 12px", borderRadius: 8, border: "1px solid var(--color-muted)",
                               cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center",
                               transition: "all 0.15s ease",
                             }}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = "#E2E8F0";
-                              e.currentTarget.style.background = "#F8FAFC";
+                              e.currentTarget.style.borderColor = "var(--color-border)";
+                              e.currentTarget.style.background = "var(--color-muted)";
                             }}
                             onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = "#F1F5F9";
+                              e.currentTarget.style.borderColor = "var(--color-muted)";
                               e.currentTarget.style.background = "transparent";
                             }}
                           >
                             <div>
-                              <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>{pr.title}</span>
-                              <p style={{ fontSize: 11.5, color: "#64748B", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 450 }}>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }}>{pr.title}</span>
+                              <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 450 }}>
                                 {pr.content}
                               </p>
                             </div>
-                            <ArrowRight size={13} color="#94A3B8" />
+                            <ArrowRight size={13} color="var(--color-text-muted)" />
                           </div>
                         ))}
                       </div>
@@ -434,24 +378,24 @@ export default function DynamicTopBar() {
                             key={m.id}
                             onClick={() => handleResultClick(`/meetings`)}
                             style={{
-                              padding: "10px 12px", borderRadius: 8, border: "1px solid #F1F5F9",
+                              padding: "10px 12px", borderRadius: 8, border: "1px solid var(--color-muted)",
                               cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center",
                               transition: "all 0.15s ease",
                             }}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = "#E2E8F0";
-                              e.currentTarget.style.background = "#F8FAFC";
+                              e.currentTarget.style.borderColor = "var(--color-border)";
+                              e.currentTarget.style.background = "var(--color-muted)";
                             }}
                             onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = "#F1F5F9";
+                              e.currentTarget.style.borderColor = "var(--color-muted)";
                               e.currentTarget.style.background = "transparent";
                             }}
                           >
                             <div>
-                              <span style={{ fontSize: 13, fontWeight: 700, color: "#0F172A" }}>{m.title}</span>
-                              <p style={{ fontSize: 11.5, color: "#64748B", marginTop: 2 }}>Type: {m.type} • Date: {new Date(m.date).toLocaleDateString()}</p>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "var(--color-text-primary)" }}>{m.title}</span>
+                              <p style={{ fontSize: 11.5, color: "var(--color-text-muted)", marginTop: 2 }}>Type: {m.type} • Date: {new Date(m.date).toLocaleDateString()}</p>
                             </div>
-                            <ArrowRight size={13} color="#94A3B8" />
+                            <ArrowRight size={13} color="var(--color-text-muted)" />
                           </div>
                         ))}
                       </div>
@@ -463,12 +407,12 @@ export default function DynamicTopBar() {
             </div>
 
             {/* Search Footer info */}
-            <div style={{ padding: "10px 18px", borderTop: "1px solid #F1F5F9", background: "#F8FAFC", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: 10.5, color: "#94A3B8" }}>
-                Use <kbd style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>↑↓</kbd> to navigate, <kbd style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>Enter</kbd> to select
+            <div style={{ padding: "10px 18px", borderTop: "1px solid var(--color-muted)", background: "var(--color-muted)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 10.5, color: "var(--color-text-muted)" }}>
+                Use <kbd style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>↑↓</kbd> to navigate, <kbd style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>Enter</kbd> to select
               </span>
-              <span style={{ fontSize: 10.5, color: "#94A3B8" }}>
-                Press <kbd style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>Esc</kbd> to exit
+              <span style={{ fontSize: 10.5, color: "var(--color-text-muted)" }}>
+                Press <kbd style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 4, padding: "1px 4px", fontSize: 9 }}>Esc</kbd> to exit
               </span>
             </div>
           </div>

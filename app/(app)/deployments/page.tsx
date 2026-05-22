@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Loader2, Rocket, CheckCircle, XCircle, Clock, AlertCircle, FolderOpen } from "lucide-react";
+import { Plus, Loader2, Rocket, CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react";
 import { deploymentsApi, projectsApi, type Deployment, type Project } from "../../../lib/api";
 import ExportDropdown from "../../../components/ui/ExportDropdown";
 import { exportToCSV, exportToJSON, exportToPDF } from "../../../lib/exportUtils";
@@ -41,13 +41,42 @@ export default function DeploymentsPage() {
     try {
       const res = await deploymentsApi.list({ environment: envFilter, status: statusFilter, projectId: projectFilter });
       setDeployments(res.data); setTotal(res.meta?.total ?? res.data.length);
-    } catch (e: any) { setError(e.message); }
-    finally { setLoading(false); }
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Failed to load deployments");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
-    load();
-    projectsApi.list().then(res => setProjects(res.data));
+    let cancelled = false;
+
+    (async () => {
+      setLoading(true);
+      try {
+        const [deploymentsResponse, projectsResponse] = await Promise.all([
+          deploymentsApi.list({ environment: envFilter, status: statusFilter, projectId: projectFilter }),
+          projectsApi.list(),
+        ]);
+
+        if (cancelled) return;
+
+        setDeployments(deploymentsResponse.data);
+        setTotal(deploymentsResponse.meta?.total ?? deploymentsResponse.data.length);
+        setProjects(projectsResponse.data);
+        setError("");
+      } catch (error: unknown) {
+        if (!cancelled) {
+          setError(error instanceof Error ? error.message : "Failed to load deployments");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [envFilter, statusFilter, projectFilter]);
 
   async function create() {
@@ -56,7 +85,7 @@ export default function DeploymentsPage() {
     try {
       await deploymentsApi.create({ ...form, sha: form.sha || "HEAD" });
       setShowForm(false); setForm(emptyForm); await load();
-    } catch (e: any) { setError(e.message); }
+    } catch (error: unknown) { setError(error instanceof Error ? error.message : "Failed to create deployment"); }
     finally { setCreating(false); }
   }
 
@@ -71,8 +100,8 @@ export default function DeploymentsPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: "#0F172A", letterSpacing: "-0.03em" }}>Deployments</h1>
-          <p style={{ fontSize: 14, color: "#64748B", marginTop: 4 }}>{total} deployment{total !== 1 ? "s" : ""} recorded</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--color-text-primary)", letterSpacing: "-0.03em" }}>Deployments</h1>
+          <p style={{ fontSize: 14, color: "var(--color-text-muted)", marginTop: 4 }}>{total} deployment{total !== 1 ? "s" : ""} recorded</p>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <ExportDropdown onExport={(format) => {
@@ -97,8 +126,8 @@ export default function DeploymentsPage() {
           <div key={s.label} className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 34, height: 34, borderRadius: 8, background: `${s.color}15`, display: "flex", alignItems: "center", justifyContent: "center" }}>{s.icon}</div>
             <div>
-              <div style={{ fontWeight: 800, fontSize: 20, color: "#0F172A" }}>{s.value}</div>
-              <div style={{ fontSize: 11.5, color: "#64748B" }}>{s.label}</div>
+              <div style={{ fontWeight: 800, fontSize: 20, color: "var(--color-text-primary)" }}>{s.value}</div>
+              <div style={{ fontSize: 11.5, color: "var(--color-text-muted)" }}>{s.label}</div>
             </div>
           </div>
         ))}
@@ -107,7 +136,7 @@ export default function DeploymentsPage() {
       {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
         <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}
-          style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid #E2E8F0", background: "#F8FAFC", fontSize: 13, color: "#0F172A", cursor: "pointer" }}>
+          style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid var(--color-border)", background: "var(--color-muted)", fontSize: 13, color: "var(--color-text-primary)", cursor: "pointer" }}>
           <option value="">All Projects</option>
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
@@ -116,18 +145,18 @@ export default function DeploymentsPage() {
           { label: "Status",      value: statusFilter, set: setStatusFilter, options: ["","SUCCESS","FAILED","RUNNING","PENDING","CANCELLED"] },
         ].map((f) => (
           <select key={f.label} value={f.value} onChange={(e) => f.set(e.target.value)}
-            style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid #E2E8F0", background: "#F8FAFC", fontSize: 13, color: "#0F172A", cursor: "pointer" }}>
+            style={{ padding: "0 12px", height: 36, borderRadius: 8, border: "1.5px solid var(--color-border)", background: "var(--color-muted)", fontSize: 13, color: "var(--color-text-primary)", cursor: "pointer" }}>
             {f.options.map((o) => <option key={o} value={o}>{o || `All ${f.label}s`}</option>)}
           </select>
         ))}
       </div>
 
-      {error && <div style={{ color: "#DC2626", fontSize: 13, marginBottom: 12, display: "flex", gap: 6, alignItems: "center" }}><AlertCircle size={13} />{error}</div>}
+      {error && <div style={{ color: "var(--color-destructive)", fontSize: 13, marginBottom: 12, display: "flex", gap: 6, alignItems: "center" }}><AlertCircle size={13} />{error}</div>}
 
       {/* Create Form */}
       {showForm && (
         <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: "#0F172A", marginBottom: 14 }}>Record Deployment</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text-primary)", marginBottom: 14 }}>Record Deployment</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <select value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="field">
               <option value="">-- Select Project * --</option>
@@ -152,20 +181,20 @@ export default function DeploymentsPage() {
 
       {/* Table */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: 48 }}><Loader2 size={24} color="#2563EB" className="spin" /></div>
+        <div style={{ display: "flex", justifyContent: "center", padding: 48 }}><Loader2 size={24} color="var(--color-primary)" className="spin" /></div>
       ) : deployments.length === 0 ? (
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <Rocket size={40} color="#CBD5E1" style={{ margin: "0 auto 12px" }} />
-          <div style={{ fontWeight: 600, color: "#0F172A" }}>No deployments recorded</div>
-          <div style={{ fontSize: 13, color: "#94A3B8", marginTop: 4 }}>Start tracking your deployment history</div>
+          <Rocket size={40} color="var(--color-text-muted)" style={{ margin: "0 auto 12px" }} />
+          <div style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>No deployments recorded</div>
+          <div style={{ fontSize: 13, color: "var(--color-text-muted)", marginTop: 4 }}>Start tracking your deployment history</div>
         </div>
       ) : (
         <div className="card" style={{ overflow: "hidden" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
-              <tr style={{ borderBottom: "1.5px solid #E2E8F0", background: "#F8FAFC" }}>
+              <tr style={{ borderBottom: "1.5px solid var(--color-border)", background: "var(--color-muted)" }}>
                 {["Project", "Environment", "Platform", "Branch", "Status", "Date"].map((h) => (
-                  <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600, fontSize: 12, color: "#64748B", whiteSpace: "nowrap" }}>{h}</th>
+                  <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontWeight: 600, fontSize: 12, color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -173,17 +202,17 @@ export default function DeploymentsPage() {
               {deployments.map((d, i) => {
                 const sc = STATUS_COLOR[d.status] ?? { bg: "#F1F5F9", text: "#64748B" };
                 return (
-                  <tr key={d.id} style={{ borderBottom: i < deployments.length - 1 ? "1px solid #F1F5F9" : "none" }}>
-                    <td style={{ padding: "11px 14px", color: "#0F172A", fontWeight: 500 }}>{d.project?.name ?? d.projectId.slice(0, 8)}</td>
+                  <tr key={d.id} style={{ borderBottom: i < deployments.length - 1 ? "1px solid var(--color-muted)" : "none" }}>
+                    <td style={{ padding: "11px 14px", color: "var(--color-text-primary)", fontWeight: 500 }}>{d.project?.name ?? d.projectId.slice(0, 8)}</td>
                     <td style={{ padding: "11px 14px" }}>
                       <span style={{ fontSize: 11.5, fontWeight: 700, color: ENV_COLOR[d.environment] ?? "#64748B" }}>{d.environment}</span>
                     </td>
-                    <td style={{ padding: "11px 14px", color: "#475569" }}>{d.platform}</td>
-                    <td style={{ padding: "11px 14px", color: "#475569", fontFamily: "monospace", fontSize: 12 }}>{d.branch}</td>
+                    <td style={{ padding: "11px 14px", color: "var(--color-text-primary)" }}>{d.platform}</td>
+                    <td style={{ padding: "11px 14px", color: "var(--color-text-primary)", fontFamily: "monospace", fontSize: 12 }}>{d.branch}</td>
                     <td style={{ padding: "11px 14px" }}>
                       <span style={{ padding: "3px 8px", borderRadius: 99, fontSize: 11.5, fontWeight: 600, background: sc.bg, color: sc.text }}>{d.status}</span>
                     </td>
-                    <td style={{ padding: "11px 14px", color: "#94A3B8", fontSize: 12 }}>{new Date(d.createdAt).toLocaleString()}</td>
+                    <td style={{ padding: "11px 14px", color: "var(--color-text-muted)", fontSize: 12 }}>{new Date(d.createdAt).toLocaleString()}</td>
                   </tr>
                 );
               })}
@@ -191,7 +220,7 @@ export default function DeploymentsPage() {
           </table>
         </div>
       )}
-      <style>{`.spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.field{padding:9px 12px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:13px;color:#0F172A;background:#F8FAFC;outline:none;width:100%;box-sizing:border-box}`}</style>
+      <style>{`.spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.field{padding:9px 12px;border:1.5px solid var(--color-border);border-radius:8px;font-size:13px;color:var(--color-text-primary);background:var(--color-muted);outline:none;width:100%;box-sizing:border-box}`}</style>
     </div>
   );
 }

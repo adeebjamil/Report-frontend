@@ -41,7 +41,7 @@ const typeConfig: Record<string, { color: string; label: string }> = {
 };
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const [summary,  setSummary]  = useState<AnalyticsSummary | null>(null);
   const [activity, setActivity] = useState<ActivityLog[]>([]);
@@ -60,8 +60,8 @@ export default function DashboardPage() {
         setSummary(s.data);
         setActivity(a.data);
         setProjects(p.data);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Failed to load dashboard data.");
       } finally {
         setLoading(false);
       }
@@ -99,7 +99,7 @@ export default function DashboardPage() {
           Good {getGreeting()}, {user?.name?.split(" ")[0] ?? "there"} 👋
         </h1>
         <p style={{ fontSize: 14, color: "#64748B", marginTop: 4 }}>
-          Here's your engineering intelligence overview.
+          Here is your engineering intelligence overview.
         </p>
       </div>
 
@@ -182,7 +182,7 @@ export default function DashboardPage() {
   );
 }
 
-function EmptyState({ message, sub, action, icon: Icon = Inbox }: { message: string; sub?: string; action?: React.ReactNode; icon?: React.ComponentType<any> }) {
+function EmptyState({ message, sub, action, icon: Icon = Inbox }: { message: string; sub?: string; action?: React.ReactNode; icon?: React.ComponentType<{ size?: number; strokeWidth?: number }> }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "32px 16px" }}>
       <div style={{

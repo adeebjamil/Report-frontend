@@ -2,7 +2,8 @@
 
 import { useState, FormEvent } from "react";
 import { useRouter }           from "next/navigation";
-import { Mail, Lock, AlertCircle, Loader2, Zap } from "lucide-react";
+import { Mail, Lock, AlertCircle, Loader2 } from "lucide-react";
+import Image from "next/image";
 import { useAuth } from "../../../lib/auth-store";
 
 export default function LoginPage() {
@@ -20,8 +21,9 @@ export default function LoginPage() {
     try {
       await login(email, password);
       router.replace("/dashboard");
-    } catch (err: any) {
-      setError(err.message ?? "Invalid email or password");
+    } catch (err: unknown) {
+      if (err instanceof Error) setError(err.message ?? "Invalid email or password");
+      else setError(String(err ?? "Invalid email or password"));
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,7 @@ export default function LoginPage() {
       }}>
         {/* Brand */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 28 }}>
-          <img src="/logo.png" alt="DevBrain Logo" style={{ height: 80, width: 80, objectFit: "contain" }} />
+          <Image src="/logo.png" alt="DevBrain Logo" width={80} height={80} style={{ objectFit: "contain" }} loading="eager" />
         </div>
 
         {/* Heading */}

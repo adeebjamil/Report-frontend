@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GitBranch, Layers, Database, Globe, Server, Monitor, ArrowRight, Cpu, HelpCircle, Loader2, Edit2, Plus, Trash2, X, Check, Download } from "lucide-react";
+import { GitBranch, Layers, Database, Server, Monitor, ArrowRight, Cpu, Loader2, Edit2, Plus, Trash2, X, Check, Download } from "lucide-react";
 import { projectsApi, type Project } from "../../../lib/api";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -13,6 +13,20 @@ interface NodeData {
   color: string;
   icon: React.ReactNode;
   desc: string;
+}
+
+type StackValue = string | string[] | null | undefined;
+
+function parseStack(value: StackValue): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map((item) => String(item).trim()).filter(Boolean);
+  } catch {
+    // fall through to comma-separated parsing
+  }
+  return value.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
 export default function ArchitecturePage() {
@@ -32,51 +46,37 @@ export default function ArchitecturePage() {
   const [isDownloadOpen, setIsDownloadOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    projectsApi.list()
-      .then(res => {
+    void (async () => {
+      try {
+        const res = await projectsApi.list();
         setProjects(res.data);
         if (res.data.length > 0) {
           setSelectedProjectId(res.data[0].id);
         }
-        setLoading(false);
-      })
-      .catch(err => {
+      } catch {
         setError("Failed to load projects.");
+      } finally {
         setLoading(false);
-      });
+      }
+    })();
   }, []);
 
   const selectedProject = projects.find(p => p.id === selectedProjectId);
 
-  // Sync editor fields when project changes
+  // Sync editor fields when project changes (update asynchronously to avoid cascading renders)
   useEffect(() => {
-    if (selectedProject) {
-      let currentStack: string[] = [];
-      try {
-        currentStack = JSON.parse(selectedProject.stack);
-      } catch {
-        currentStack = typeof selectedProject.stack === "string" 
-          ? (selectedProject.stack as string).split(",").map(s => s.trim())
-          : [];
-      }
+    if (!selectedProject) return;
+    const currentStack = parseStack(selectedProject.stack);
+    void (async () => {
       setFeInput(currentStack[0] || "");
       setBeInput(currentStack[1] || "");
       setDbInput(currentStack[2] || "");
       setCustomServices(currentStack.slice(3));
-    }
-  }, [selectedProjectId, projects]);
+    })();
+  }, [selectedProject]);
 
   // Parse project stack dynamically
-  let stackList: string[] = [];
-  if (selectedProject) {
-    try {
-      stackList = JSON.parse(selectedProject.stack);
-    } catch {
-      stackList = typeof selectedProject.stack === "string" 
-        ? (selectedProject.stack as string).split(",").map(s => s.trim())
-        : [];
-    }
-  }
+  const stackList = selectedProject ? parseStack(selectedProject.stack) : [];
 
   // Map stack elements into dynamic nodes & flows
   const nodes: NodeData[] = [];
@@ -176,14 +176,14 @@ export default function ArchitecturePage() {
       ];
 
       await projectsApi.update(selectedProject.id, {
-        stack: updatedStack as any
+        stack: JSON.stringify(updatedStack)
       });
 
       // Update the projects list locally to trigger immediate recalculation and UI re-render
       setProjects(prev => prev.map(p => p.id === selectedProject.id ? { ...p, stack: JSON.stringify(updatedStack) } : p));
       setIsEditModalOpen(false);
-    } catch (err: any) {
-      alert(err.message || "Failed to save architecture design.");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Failed to save architecture design.");
     } finally {
       setSaving(false);
     }
@@ -293,7 +293,7 @@ export default function ArchitecturePage() {
       styles: { fontSize: 9 },
     });
 
-    y = (doc as any).lastAutoTable.finalY + 12;
+    y = (doc as typeof doc & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 12;
 
     // Components Table
     doc.setFontSize(12);
@@ -318,7 +318,7 @@ export default function ArchitecturePage() {
       }
     });
 
-    y = (doc as any).lastAutoTable.finalY + 12;
+    y = (doc as typeof doc & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 12;
 
     // Flows Table
     if (y > 220) { doc.addPage(); y = 15; }
@@ -377,6 +377,10 @@ export default function ArchitecturePage() {
           </select>
         </div>
       </div>
+
+      {error && (
+        <div style={{ color: "#DC2626", marginBottom: 12, fontWeight: 700 }}>{error}</div>
+      )}
 
       {loading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: 64 }}>

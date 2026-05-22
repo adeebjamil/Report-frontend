@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, useCallback, FormEvent } from "react";
 import {
   ClipboardList, Plus, X, ChevronDown, ChevronUp,
   CheckCircle2, RotateCcw, Clock, Loader2, AlertCircle,
@@ -52,7 +52,7 @@ export default function UpdatesPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       setLoading(true); setError("");
       const [entRes, prjRes] = await Promise.all([
@@ -64,10 +64,11 @@ export default function UpdatesPage() {
       ]);
       setEntries(entRes.data  ?? []);
       setProjects(prjRes.data ?? []);
-    } catch (e: any) { setError(e.message); }
+    } catch (error) { setError(error instanceof Error ? error.message : "Failed to load update entries."); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { load(); }, [filterStatus, projectFilter]);
+  }, [filterStatus, projectFilter]);
+
+  useEffect(() => { Promise.resolve().then(() => load()); }, [load]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -76,7 +77,7 @@ export default function UpdatesPage() {
     try {
       await updateEntriesApi.create({ ...form });
       setShowForm(false); setForm(EMPTY_FORM); load();
-    } catch (e: any) { alert(e.message); }
+    } catch (error) { alert(error instanceof Error ? error.message : "Failed to save entry."); }
     finally { setSaving(false); }
   }
 

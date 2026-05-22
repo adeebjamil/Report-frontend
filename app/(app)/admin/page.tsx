@@ -8,36 +8,39 @@ import Avatar from "../../../components/ui/Avatar";
 import { useRouter } from "next/navigation";
 
 interface Stats { totalUsers:number; totalProjects:number; totalPrompts:number; totalMeetings:number; totalDeployments:number; totalUpdateEntries:number; totalVersions:number; totalReferences:number; }
+type AdminUser = User & { isActive?: boolean };
 
 export default function AdminPage() {
   const { user } = useAuth();
   const router = useRouter();
 
-  const [users,   setUsers]   = useState<User[]>([]);
+  const [users,   setUsers]   = useState<AdminUser[]>([]);
   const [stats,   setStats]   = useState<Stats|null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState("");
   const [tab,     setTab]     = useState<"stats"|"users">("stats");
-
-  async function load() {
-    try {
-      setLoading(true); setError("");
-      const [uRes, sRes] = await Promise.all([
-        adminApi.users(),
-        adminApi.stats(),
-      ]);
-      setUsers(uRes.data ?? []);
-      setStats(sRes.data ?? null);
-    } catch(e:any) { setError(e.message); }
-    finally { setLoading(false); }
-  }
 
   useEffect(() => {
     if (user) {
       if (user.role !== "ADMIN") {
         router.replace("/dashboard");
       } else {
-        load();
+        void (async () => {
+          try {
+            setLoading(true);
+            setError("");
+            const [uRes, sRes] = await Promise.all([
+              adminApi.users(),
+              adminApi.stats(),
+            ]);
+            setUsers((uRes.data ?? []) as AdminUser[]);
+            setStats(sRes.data ?? null);
+          } catch (error) {
+            setError(error instanceof Error ? error.message : "Failed to load admin data.");
+          } finally {
+            setLoading(false);
+          }
+        })();
       }
     }
   }, [user, router]);
@@ -121,9 +124,9 @@ export default function AdminPage() {
                 </span>
               </span>
               <span style={{ fontSize:12, color:"#94A3B8" }}>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString() : "Never"}</span>
-              <span style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:(u as any).isActive?"#10B981":"#EF4444", fontWeight:600 }}>
-                {(u as any).isActive ? <ToggleRight size={16}/> : <ToggleLeft size={16}/>}
-                {(u as any).isActive ? "Active":"Inactive"}
+              <span style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:u.isActive?"#10B981":"#EF4444", fontWeight:600 }}>
+                {u.isActive ? <ToggleRight size={16}/> : <ToggleLeft size={16}/>}
+                {u.isActive ? "Active":"Inactive"}
               </span>
             </div>
           ))}
